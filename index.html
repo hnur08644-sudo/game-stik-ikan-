@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Tap Kotak</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: linear-gradient(180deg, #0f172a, #1e293b);
+      color: white;
+      text-align: center;
+      padding: 20px;
+    }
+
+    .container {
+      max-width: 500px;
+      margin: 0 auto;
+    }
+
+    h1 {
+      margin-bottom: 10px;
+    }
+
+    p {
+      opacity: 0.9;
+    }
+
+    .info {
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      margin: 15px 0;
+      flex-wrap: wrap;
+    }
+
+    .card {
+      flex: 1;
+      min-width: 100px;
+      background: rgba(255,255,255,0.1);
+      padding: 12px;
+      border-radius: 12px;
+      font-weight: bold;
+    }
+
+    button#startBtn {
+      background: #22c55e;
+      color: white;
+      border: none;
+      padding: 14px 20px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-bottom: 15px;
+    }
+
+    button#startBtn:disabled {
+      background: #64748b;
+      cursor: not-allowed;
+    }
+
+    #gameArea {
+      position: relative;
+      width: 100%;
+      height: 420px;
+      background: #e2e8f0;
+      border-radius: 18px;
+      overflow: hidden;
+      border: 4px solid white;
+      margin-top: 10px;
+    }
+
+    #target {
+      position: absolute;
+      width: 70px;
+      height: 70px;
+      border: none;
+      border-radius: 16px;
+      background: #ef4444;
+      color: white;
+      font-size: 24px;
+      font-weight: bold;
+      display: none;
+      cursor: pointer;
+      touch-action: manipulation;
+      box-shadow: 0 8px 20px rgba(0,0,0,0.2);
+    }
+
+    #message {
+      margin-top: 16px;
+      font-size: 16px;
+      min-height: 24px;
+    }
+
+    .small {
+      font-size: 13px;
+      opacity: 0.85;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🎮 Game Tap Kotak</h1>
+    <p>Tekan tombol mulai, lalu ketuk kotak merah secepat mungkin!</p>
+
+    <div class="info">
+      <div class="card">Skor: <span id="score">0</span></div>
+      <div class="card">Waktu: <span id="time">20</span></div>
+      <div class="card">Rekor: <span id="best">0</span></div>
+    </div>
+
+    <button id="startBtn">Mulai Game</button>
+
+    <div id="gameArea">
+      <button id="target">Tap</button>
+    </div>
+
+    <div id="message">Siap bermain?</div>
+    <div class="small">Tips: semakin cepat kamu mengetuk, semakin tinggi skornya.</div>
+  </div>
+
+  <script>
+    const startBtn = document.getElementById("startBtn");
+    const target = document.getElementById("target");
+    const gameArea = document.getElementById("gameArea");
+    const scoreEl = document.getElementById("score");
+    const timeEl = document.getElementById("time");
+    const bestEl = document.getElementById("best");
+    const messageEl = document.getElementById("message");
+
+    let score = 0;
+    let timeLeft = 20;
+    let timer = null;
+    let playing = false;
+
+    const bestKey = "best-score-tap-kotak";
+    let bestScore = parseInt(localStorage.getItem(bestKey)) || 0;
+    bestEl.textContent = bestScore;
+
+    function randomColor() {
+      const colors = ["#ef4444", "#f97316", "#eab308", "#22c55e", "#3b82f6", "#a855f7", "#ec4899"];
+      return colors[Math.floor(Math.random() * colors.length)];
+    }
+
+    function moveTarget() {
+      const maxX = gameArea.clientWidth - target.offsetWidth;
+      const maxY = gameArea.clientHeight - target.offsetHeight;
+
+      const x = Math.floor(Math.random() * (maxX + 1));
+      const y = Math.floor(Math.random() * (maxY + 1));
+
+      target.style.left = x + "px";
+      target.style.top = y + "px";
+      target.style.background = randomColor();
+    }
+
+    function startGame() {
+      score = 0;
+      timeLeft = 20;
+      playing = true;
+
+      scoreEl.textContent = score;
+      timeEl.textContent = timeLeft;
+      messageEl.textContent = "Game dimulai! Ketuk kotaknya!";
+      startBtn.disabled = true;
+
+      target.style.display = "block";
+      moveTarget();
+
+      timer = setInterval(() => {
+        timeLeft--;
+        timeEl.textContent = timeLeft;
+
+        if (timeLeft <= 0) {
+          endGame();
+        }
+      }, 1000);
+    }
+
+    function hitTarget() {
+      if (!playing) return;
+
+      score++;
+      scoreEl.textContent = score;
+      moveTarget();
+    }
+
+    function endGame() {
+      clearInterval(timer);
+      playing = false;
+      target.style.display = "none";
+      startBtn.disabled = false;
+
+      if (score > bestScore) {
+        bestScore = score;
+        localStorage.setItem(bestKey, bestScore);
+        bestEl.textContent = bestScore;
+        messageEl.textContent = "⏰ Waktu habis! Skor kamu " + score + ". Rekor baru!";
+      } else {
+        messageEl.textContent = "⏰ Waktu habis! Skor kamu " + score + ". Coba lagi ya!";
+      }
+    }
+
+    startBtn.addEventListener("click", startGame);
+    target.addEventListener("pointerdown", hitTarget);
+
+    window.addEventListener("resize", () => {
+      if (playing) moveTarget();
+    });
+  </script>
+</body>
+</html>
